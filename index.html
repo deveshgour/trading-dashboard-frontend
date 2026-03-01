@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simple Trading Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #050316;
+      --bg-alt: #020617;
+      --card: #020617;
+      --accent: #a855f7;
+      --accent-soft: rgba(168, 85, 247, 0.16);
+      --accent-alt: #7c3aed;
+      --accent-light: #c084fc;
+      --text: #e5e7eb;
+      --text-muted: #9ca3af;
+      --danger: #f97373;
+      --success: #4ade80;
+      --border: #1f2937;
+      --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.9);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #dac9ff;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .app-shell {
+      max-width: 1280px;
+      width: 100%;
+      background: radial-gradient(circle at top, #111827, #020617 52%, #020617 100%);
+      border-radius: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(to right, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.4));
+      backdrop-filter: blur(16px);
+    }
+
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 20%, var(--accent-light) 0, var(--accent) 45%, var(--accent-alt) 85%);
+      box-shadow:
+        0 0 0 1px rgba(15, 23, 42, 0.9),
+        0 0 18px rgba(168, 85, 247, 0.95);
+    }
+
+    .app-title-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .app-title-text span:first-child {
+      font-weight: 600;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+    }
+
+    .app-title-text span:last-child {
+      color: var(--text-muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.8rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--success);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.9);
+    }
+
+    .status-label {
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .status-value {
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .last-updated {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 2.1fr 1fr;
+      gap: 16px;
+      padding: 14px 16px 16px;
+      align-items: flex-start;
+    }
+
+    .panel {
+      background: radial-gradient(circle at top, #020617, #020617 60%, #020617 100%);
+      border-radius: 14px;
+      border: 1px solid rgba(31, 41, 55, 0.95);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.85);
+      padding: 12px 14px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      background:
+        radial-gradient(circle at 0 0, rgba(192, 132, 252, 0.22), transparent 60%),
+        radial-gradient(circle at 100% 0, rgba(124, 58, 237, 0.22), transparent 55%);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    .panel-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .panel-title {
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+    }
+
+    .timeframe-group {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(55, 65, 81, 0.8);
+      gap: 2px;
+    }
+
+    .timeframe-button {
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.08s ease;
+    }
+
+    .timeframe-button:hover {
+      background: rgba(31, 41, 55, 0.9);
+      color: var(--text);
+    }
+
+    .timeframe-button.active {
+      background-color: #7c3aed;
+      color: #fff;
+      font-weight: 600;
+      transform: translateY(-0.5px);
+    }
+
+    .chart-container {
+      position: relative;
+      margin-top: 2px;
+    }
+
+    #priceChart {
+      width: 100%;
+      height: 320px;
+      border-radius: 10px;
+      background: radial-gradient(circle at top, #020617, #020617 60%, #020617 100%);
+      display: block;
+      border: 1px solid rgba(31, 41, 55, 0.9);
+    }
+
+    .chart-hover-box {
+      position: absolute;
+      padding: 4px 8px;
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      font-size: 0.75rem;
+      color: var(--text);
+      pointer-events: none;
+      white-space: nowrap;
+      transform: translate(-50%, -110%);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .chart-hover-box span.label {
+      color: var(--text-muted);
+      margin-right: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.68rem;
+    }
+
+    .chart-hover-dot {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 1);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.12s ease;
+    }
+
+    .sidebar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.8rem;
+    }
+
+    .table-block {
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.96));
+      border-radius: 10px;
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      overflow: hidden;
+    }
+
+    .table-block-header {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .table-scroll {
+      max-height: 210px;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: rgba(15, 23, 42, 0.98);
+      backdrop-filter: blur(8px);
+      z-index: 1;
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    th {
+      font-weight: 500;
+      color: var(--text-muted);
+      border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+      white-space: nowrap;
+    }
+
+    tbody tr:nth-child(even) {
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    tbody tr:nth-child(odd) {
+      background: rgba(15, 23, 42, 0.3);
+    }
+
+    tbody tr:hover {
+      background: rgba(124, 58, 237, 0.5);
+    }
+
+    .tag {
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .tag.buy {
+      border-color: rgba(74, 222, 128, 0.8);
+      color: var(--success);
+      background: rgba(22, 163, 74, 0.18);
+    }
+
+    .tag.sell {
+      border-color: rgba(248, 113, 113, 0.8);
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.3);
+    }
+
+    .pnl-positive {
+      color: var(--success);
+    }
+
+    .pnl-negative {
+      color: var(--danger);
+    }
+
+    .muted {
+      color: var(--text-muted);
+    }
+    .logo-f-c{
+      color:#ccff01;
+    }
+    .logo-s-c{
+      color:#fff !important;
+    }
+
+    /* Responsive layout */
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        order: 2;
+      }
+
+      .chart-panel {
+        order: 1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 8px;
+      }
+
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .header-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      #priceChart {
+        height: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="app-title">
+        <div class="app-title-text">
+          <span><span class="logo-f-c">Nova</span><span class="logo-s-c">Flow</span> Trading Board</span>
+          <span>Simulated market snapshot · Local only</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="status-pill" id="marketStatusPill">
+          <span class="status-dot" id="marketStatusDot"></span>
+          <span class="status-label">Market</span>
+          <span class="status-value" id="marketStatusText">Neutral</span>
+        </div>
+        <div class="last-updated">
+          Last updated at:
+          <span id="lastUpdatedValue">-</span>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="panel chart-panel">
+        <div class="panel-inner">
+          <div class="panel-header">
+            <div class="panel-title">Price chart</div>
+            <div class="timeframe-group" aria-label="Timeframe selector">
+              <button class="timeframe-button active" data-range="20">1H</button>
+              <button class="timeframe-button" data-range="40">4H</button>
+              <button class="timeframe-button" data-range="all">1D</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="priceChart"></canvas>
+            <div class="chart-hover-box" id="chartHoverBox">
+              <span class="label">Price</span>
+              <span id="hoverPriceValue"></span>
+            </div>
+            <div class="chart-hover-dot" id="chartHoverDot"></div>
+          </div>
+        </div>
+      </section>
+      <aside class="panel sidebar">
+        <div class="panel-inner sidebar-section">
+          <div class="table-block">
+            <div class="table-block-header">
+              <span>Open positions</span>
+              <span class="muted">Simulated</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>Side</th>
+                    <th>Entry</th>
+                    <th>Current</th>
+                    <th>PnL</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>BTCUSD</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>61,250</td>
+                    <td>62,040</td>
+                    <td class="pnl-positive">+790</td>
+                  </tr>
+                  <tr>
+                    <td>ETHUSD</td>
+                    <td><span class="tag sell">Sell</span></td>
+                    <td>3,180</td>
+                    <td>3,240</td>
+                    <td class="pnl-negative">-60</td>
+                  </tr>
+                  <tr>
+                    <td>NVDA</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>822.5</td>
+                    <td>838.3</td>
+                    <td class="pnl-positive">+15.8</td>
+                  </tr>
+                  <tr>
+                    <td>AAPL</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>186.2</td>
+                    <td>181.9</td>
+                    <td class="pnl-negative">-4.3</td>
+                  </tr>
+                  <tr>
+                    <td>EURUSD</td>
+                    <td><span class="tag sell">Sell</span></td>
+                    <td>1.0854</td>
+                    <td>1.0812</td>
+                    <td class="pnl-positive">+0.0042</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-block">
+            <div class="table-block-header">
+              <span>Recent trades</span>
+              <span class="muted">Last 10</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Symbol</th>
+                    <th>Side</th>
+                    <th>Size</th>
+                    <th>Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>09:14:22</td>
+                    <td>BTCUSD</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>0.05</td>
+                    <td>62,010</td>
+                  </tr>
+                  <tr>
+                    <td>09:07:31</td>
+                    <td>ETHUSD</td>
+                    <td><span class="tag sell">Sell</span></td>
+                    <td>1.20</td>
+                    <td>3,235</td>
+                  </tr>
+                  <tr>
+                    <td>08:58:02</td>
+                    <td>TSLA</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>12</td>
+                    <td>192.6</td>
+                  </tr>
+                  <tr>
+                    <td>08:43:18</td>
+                    <td>EURUSD</td>
+                    <td><span class="tag sell">Sell</span></td>
+                    <td>50k</td>
+                    <td>1.0842</td>
+                  </tr>
+                  <tr>
+                    <td>08:33:52</td>
+                    <td>BTCUSD</td>
+                    <td><span class="tag sell">Sell</span></td>
+                    <td>0.02</td>
+                    <td>61,840</td>
+                  </tr>
+                  <tr>
+                    <td>08:21:09</td>
+                    <td>NVDA</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>4</td>
+                    <td>825.2</td>
+                  </tr>
+                  <tr>
+                    <td>08:09:47</td>
+                    <td>ETHUSD</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>0.80</td>
+                    <td>3,205</td>
+                  </tr>
+                  <tr>
+                    <td>07:58:19</td>
+                    <td>GBPUSD</td>
+                    <td><span class="tag sell">Sell</span></td>
+                    <td>40k</td>
+                    <td>1.2740</td>
+                  </tr>
+                  <tr>
+                    <td>07:41:22</td>
+                    <td>AAPL</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>18</td>
+                    <td>184.8</td>
+                  </tr>
+                  <tr>
+                    <td>07:36:08</td>
+                    <td>BTCUSD</td>
+                    <td><span class="tag buy">Buy</span></td>
+                    <td>0.03</td>
+                    <td>61,620</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("priceChart");
+      const ctx = canvas.getContext("2d");
+      const hoverBox = document.getElementById("chartHoverBox");
+      const hoverPriceValue = document.getElementById("hoverPriceValue");
+      const hoverDot = document.getElementById("chartHoverDot");
+      const lastUpdatedEl = document.getElementById("lastUpdatedValue");
+      const marketStatusText = document.getElementById("marketStatusText");
+      const marketStatusDot = document.getElementById("marketStatusDot");
+
+      const timeframeButtons = Array.from(
+        document.querySelectorAll(".timeframe-button")
+      );
+
+      // Hardcoded base prices (at least 20; here we use 60)
+      const basePrices = [
+        61780, 61840, 61810, 61960, 62020, 61910, 62040, 62110, 62040, 62180,
+        62240, 62190, 62320, 62430, 62370, 62480, 62590, 62530, 62640, 62780,
+        62710, 62820, 62940, 62870, 63010, 62950, 63080, 63220, 63310, 63380,
+        63440, 63320, 63210, 63390, 63550, 63640, 63510, 63680, 63820, 63740,
+        63830, 63950, 64020, 63940, 63860, 63990, 64110, 64220, 64170, 64260,
+        64380, 64310, 64230, 64370, 64520, 64460, 64390, 64540
+      ];
+
+      let prices = basePrices.slice(); // mutable copy
+      let currentRange = 20; // default shown points
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawChart();
+      }
+
+      function getVisibleData() {
+        if (currentRange === "all") {
+          return prices.slice();
+        }
+        const range = Number(currentRange);
+        if (prices.length <= range) return prices.slice();
+        return prices.slice(prices.length - range);
+      }
+
+      function computeMarketStatus() {
+        const data = getVisibleData();
+        if (data.length < 2) return { label: "Neutral", type: "neutral" };
+        const first = data[0];
+        const last = data[data.length - 1];
+        const change = last - first;
+        const pct = (change / first) * 100;
+
+        if (pct > 0.4) return { label: "Strong Bullish", type: "bull" };
+        if (pct > 0.1) return { label: "Bullish", type: "bull" };
+        if (pct < -0.4) return { label: "Strong Bearish", type: "bear" };
+        if (pct < -0.1) return { label: "Bearish", type: "bear" };
+        return { label: "Neutral", type: "neutral" };
+      }
+
+      function updateMarketStatus() {
+        const status = computeMarketStatus();
+        marketStatusText.textContent = status.label;
+        if (status.type === "bull") {
+          marketStatusDot.style.backgroundColor = "var(--success)";
+          marketStatusDot.style.boxShadow =
+            "0 0 12px rgba(74, 222, 128, 1)";
+        } else if (status.type === "bear") {
+          marketStatusDot.style.backgroundColor = "var(--danger)";
+          marketStatusDot.style.boxShadow =
+            "0 0 12px rgba(248, 113, 113, 1)";
+        } else {
+          marketStatusDot.style.backgroundColor = "#eab308";
+          marketStatusDot.style.boxShadow =
+            "0 0 10px rgba(234, 179, 8, 0.9)";
+        }
+      }
+
+      function drawChart() {
+        const rect = canvas.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+
+        ctx.clearRect(0, 0, width, height);
+
+        const data = getVisibleData();
+        if (data.length === 0) return;
+
+        const paddingLeft = 40;
+        const paddingRight = 16;
+        const paddingTop = 20;
+        const paddingBottom = 28;
+
+        const plotWidth = width - paddingLeft - paddingRight;
+        const plotHeight = height - paddingTop - paddingBottom;
+
+        const minPrice = Math.min.apply(null, data) * 0.999;
+        const maxPrice = Math.max.apply(null, data) * 1.001;
+        const priceRange = maxPrice - minPrice || 1;
+
+        const xStep = data.length > 1 ? plotWidth / (data.length - 1) : 0;
+
+        ctx.save();
+
+        // Grid background
+        ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+        ctx.fillRect(paddingLeft, paddingTop, plotWidth, plotHeight);
+
+        // Draw axes
+        ctx.strokeStyle = "rgba(55, 65, 81, 0.9)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        // Y axis
+        ctx.moveTo(paddingLeft, paddingTop);
+        ctx.lineTo(paddingLeft, paddingTop + plotHeight);
+        // X axis
+        ctx.moveTo(paddingLeft, paddingTop + plotHeight);
+        ctx.lineTo(paddingLeft + plotWidth, paddingTop + plotHeight);
+        ctx.stroke();
+
+        ctx.font = "10px system-ui, sans-serif";
+        ctx.fillStyle = "rgba(148, 163, 184, 0.9)";
+
+        // Y-axis ticks and labels
+        const yTicks = 5;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i <= yTicks; i++) {
+          const t = i / yTicks;
+          const y =
+            paddingTop + plotHeight - t * plotHeight;
+          const price =
+            minPrice + t * priceRange;
+
+          ctx.strokeStyle = "rgba(55, 65, 81, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(paddingLeft, y);
+          ctx.lineTo(paddingLeft + plotWidth, y);
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(148, 163, 184, 0.95)";
+          ctx.fillText(price.toFixed(0), paddingLeft - 6, y);
+        }
+
+        // X-axis ticks (indices as simple labels)
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const xTicks = Math.min(6, data.length);
+        for (let i = 0; i < xTicks; i++) {
+          const idx = Math.round((i / (xTicks - 1 || 1)) * (data.length - 1));
+          const x =
+            paddingLeft + idx * xStep;
+          ctx.strokeStyle = "rgba(55, 65, 81, 0.5)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, paddingTop + plotHeight);
+          ctx.lineTo(x, paddingTop + plotHeight + 4);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
+          ctx.fillText(idx + 1, x, paddingTop + plotHeight + 6);
+        }
+
+        // Line chart path
+        ctx.lineWidth = 2;
+        const last = data[data.length - 1];
+        const prev = data[data.length - 2] ?? last;
+        const isUp = last >= prev;
+
+        const gradient = ctx.createLinearGradient(
+          paddingLeft,
+          paddingTop,
+          paddingLeft,
+          paddingTop + plotHeight
+        );
+        gradient.addColorStop(
+          0,
+          isUp ? "rgba(192, 132, 252, 0.4)" : "rgba(248, 113, 113, 0.4)"
+        );
+        gradient.addColorStop(
+          1,
+          isUp ? "rgba(124, 58, 237, 0.06)" : "rgba(248, 113, 113, 0.02)"
+        );
+
+        ctx.beginPath();
+        data.forEach((price, i) => {
+          const x = paddingLeft + i * xStep;
+          const y =
+            paddingTop +
+            (1 - (price - minPrice) / priceRange) * plotHeight;
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        });
+        ctx.strokeStyle = isUp
+          ? "rgba(168, 85, 247, 0.98)"
+          : "rgba(248, 113, 113, 0.95)";
+        ctx.stroke();
+
+        // Gradient fill under line
+        ctx.lineTo(
+          paddingLeft + (data.length - 1) * xStep,
+          paddingTop + plotHeight
+        );
+        ctx.lineTo(paddingLeft, paddingTop + plotHeight);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // Highlight latest point
+        const lastX = paddingLeft + (data.length - 1) * xStep;
+        const lastY =
+          paddingTop +
+          (1 - (last - minPrice) / priceRange) * plotHeight;
+
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#e5e7eb";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function updateLastUpdated() {
+        const now = new Date();
+        lastUpdatedEl.textContent = now.toLocaleTimeString();
+      }
+
+      function addRandomPricePoint() {
+        const last = prices[prices.length - 1] ?? 62000;
+        const change =
+          (Math.random() - 0.5) * 80; // random change between -40 and +40
+        const next = Math.max(58000, Math.min(66000, last + change));
+        prices.push(Math.round(next));
+      }
+
+      function setActiveTimeframe(button) {
+        timeframeButtons.forEach((btn) =>
+          btn.classList.toggle("active", btn === button)
+        );
+        const rangeAttr = button.getAttribute("data-range");
+        currentRange = rangeAttr === "all" ? "all" : Number(rangeAttr);
+        drawChart();
+        updateMarketStatus();
+      }
+
+      timeframeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          setActiveTimeframe(button);
+        });
+      });
+
+      function handleHover(event) {
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+
+        const data = getVisibleData();
+        if (!data.length) return;
+
+        const paddingLeft = 40;
+        const paddingRight = 16;
+        const paddingTop = 20;
+        const paddingBottom = 28;
+        const width = rect.width;
+        const height = rect.height;
+        const plotWidth = width - paddingLeft - paddingRight;
+        const plotHeight = height - paddingTop - paddingBottom;
+
+        // Ignore if outside plot area
+        if (
+          x < paddingLeft ||
+          x > paddingLeft + plotWidth ||
+          y < paddingTop ||
+          y > paddingTop + plotHeight
+        ) {
+          hoverBox.style.opacity = "0";
+          hoverDot.style.opacity = "0";
+          return;
+        }
+
+        const xStep = data.length > 1 ? plotWidth / (data.length - 1) : 0;
+        const relativeX = x - paddingLeft;
+        const approxIndex =
+          xStep === 0 ? 0 : Math.round(relativeX / xStep);
+        const clampedIndex = Math.max(
+          0,
+          Math.min(data.length - 1, approxIndex)
+        );
+        const price = data[clampedIndex];
+
+        const minPrice = Math.min.apply(null, data) * 0.999;
+        const maxPrice = Math.max.apply(null, data) * 1.001;
+        const priceRange = maxPrice - minPrice || 1;
+
+        const pointX =
+          paddingLeft + clampedIndex * xStep;
+        const pointY =
+          paddingTop +
+          (1 - (price - minPrice) / priceRange) * plotHeight;
+
+        hoverPriceValue.textContent = price.toFixed(0);
+        hoverBox.style.left = pointX + "px";
+        hoverBox.style.top = pointY + "px";
+        hoverBox.style.opacity = "1";
+
+        hoverDot.style.left = pointX + "px";
+        hoverDot.style.top = pointY + "px";
+        hoverDot.style.opacity = "1";
+      }
+
+      function hideHover() {
+        hoverBox.style.opacity = "0";
+        hoverDot.style.opacity = "0";
+      }
+
+      canvas.addEventListener("mousemove", handleHover);
+      canvas.addEventListener("mouseleave", hideHover);
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // Initial render
+      resizeCanvas();
+      updateMarketStatus();
+      updateLastUpdated();
+
+      // Live update every 5 seconds
+      setInterval(function () {
+        addRandomPricePoint();
+        drawChart();
+        updateMarketStatus();
+        updateLastUpdated();
+      }, 5000);
+    })();
+  </script>
+</body>
+</html>
+
